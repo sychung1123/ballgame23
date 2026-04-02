@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>미니 타겟 게임</title>
+    <style>
+        /* CSS (디자인) 영역 */
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Pretendard', sans-serif;
+            user-select: none; 
+        }
+
+        body {
+            background-color: #FFFFF0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: #2c3e50;
+        }
+
+        .game-container {
+            background: #ffffff;
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
+            text-align: center;
+        }
+
+        h1 {
+            margin-bottom: 25px;
+            font-size: 32px;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .highlight {
+            color: #3498db;
+            font-weight: 800;
+            font-size: 24px;
+        }
+
+        .board {
+            position: relative;
+            width: 450px;
+            height: 450px;
+            background-color: #f8f9fa;
+            border: 3px solid #f1f3f5;
+            border-radius: 20px;
+            overflow: hidden; 
+        }
+
+        #start-btn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 18px 40px;
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            background-color: #3498db;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+            box-shadow: 0 4px 15px rgba(52, 152, 219, 0.4);
+            z-index: 10;
+        }
+
+        #start-btn:hover {
+            background-color: #2980b9;
+            transform: translate(-50%, -55%);
+            box-shadow: 0 8px 25px rgba(52, 152, 219, 0.5);
+        }
+
+        .target {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #4facfe, #00f2fe);
+            box-shadow: 0 8px 20px rgba(0, 242, 254, 0.5), inset -5px -5px 15px rgba(0,0,0,0.1);
+            cursor: pointer;
+            display: none;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            transition: top 0.15s ease-out, left 0.15s ease-out, transform 0.1s ease;
+        }
+
+        .target:active {
+            transform: translate(-50%, -50%) scale(0.85); 
+            box-shadow: 0 2px 10px rgba(0, 242, 254, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="game-wrapper">
+        <div class="game-container">
+            <h1>미니 타겟 게임 🎯</h1>
+            <div class="stats">
+                <p>점수: <span id="score" class="highlight">0</span></p>
+                <p>남은 시간: <span id="time" class="highlight">10</span>초</p>
+            </div>
+            
+            <div class="board" id="board">
+                <button id="start-btn">게임 시작</button>
+                <div id="target" class="target"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // JavaScript (동작 로직) 영역
+        const startBtn = document.getElementById('start-btn');
+        const target = document.getElementById('target');
+        const scoreDisplay = document.getElementById('score');
+        const timeDisplay = document.getElementById('time');
+        const board = document.getElementById('board');
+
+        let score = 0;
+        let timeLeft = 10;
+        let timerId = null;
+        let isPlaying = false;
+
+        function moveTarget() {
+            const boardWidth = board.clientWidth;
+            const boardHeight = board.clientHeight;
+            const targetSize = 60; 
+            
+            const maxX = boardWidth - targetSize;
+            const maxY = boardHeight - targetSize;
+
+            const randomX = Math.floor(Math.random() * maxX) + (targetSize / 2);
+            const randomY = Math.floor(Math.random() * maxY) + (targetSize / 2);
+
+            target.style.left = `${randomX}px`;
+            target.style.top = `${randomY}px`;
+        }
+
+        function startGame() {
+            score = 0;
+            timeLeft = 10;
+            isPlaying = true;
+            
+            scoreDisplay.textContent = score;
+            timeDisplay.textContent = timeLeft;
+            
+            startBtn.style.display = 'none';
+            target.style.display = 'block';
+            
+            target.style.left = '50%';
+            target.style.top = '50%';
+
+            timerId = setInterval(() => {
+                timeLeft--;
+                timeDisplay.textContent = timeLeft;
+                
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function endGame() {
+            clearInterval(timerId); 
+            isPlaying = false;
+            
+            target.style.display = 'none'; 
+            startBtn.style.display = 'block';
+            startBtn.textContent = '다시 하기'; 
+            
+            setTimeout(() => {
+                alert(`⏰ 시간 초과!\n최종 점수는 [ ${score}점 ] 입니다.\n대단한 순발력이네요!`);
+            }, 10);
+        }
+
+        target.addEventListener('click', (e) => {
+            if (!isPlaying) return; 
+            
+            score++;
+            scoreDisplay.textContent = score;
+            moveTarget(); 
+        });
+
+        startBtn.addEventListener('click', startGame);
+    </script>
+</body>
+</html>
